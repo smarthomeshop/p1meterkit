@@ -4,7 +4,7 @@ substitutions:
   # Product identification
   device_name: p1meterkit
   friendly_name: P1MeterKit
-  software_version: "2.12"
+  software_version: "2.13"
   hardware_version: "V2"
   cloud_enabled: "false"
 
@@ -159,6 +159,19 @@ dsmr:
   request_pin: ${pin_dsmr_request}
   max_telegram_length: 4096
 
+# Remember each gas counter independently, including after loss of power.
+globals:
+  - id: gas_seen_positive_nl
+    type: bool
+    restore_value: yes
+    storage: flash
+    initial_value: 'false'
+  - id: gas_seen_positive_be
+    type: bool
+    restore_value: yes
+    storage: flash
+    initial_value: 'false'
+
 # === Sensors ===
 sensor:
   # ESP32 internal temperature for owner diagnostics.
@@ -254,6 +267,17 @@ sensor:
       id: dsmr_extra_device_delivered
       name: "Gas Consumed"
       state_class: total_increasing
+      filters:
+        - lambda: |-
+            if (!std::isfinite(x) || x < 0.0f) return {};
+            if (x == 0.0f && id(gas_seen_positive_nl)) return {};
+            if (x > 0.0f && !id(gas_seen_positive_nl)) {
+              id(gas_seen_positive_nl) = true;
+              // Persist the first positive reading before publishing, without a periodic flash write.
+              gas_seen_positive_nl->update();
+              global_preferences->sync();
+            }
+            return x;
 
     # Electricity quality sensors
     electricity_failures:
@@ -302,6 +326,17 @@ sensor:
       id: dsmr_gas_delivered_be
       name: "Gas Consumed Belgium"
       state_class: total_increasing
+      filters:
+        - lambda: |-
+            if (!std::isfinite(x) || x < 0.0f) return {};
+            if (x == 0.0f && id(gas_seen_positive_be)) return {};
+            if (x > 0.0f && !id(gas_seen_positive_be)) {
+              id(gas_seen_positive_be) = true;
+              // Persist the first positive reading before publishing, without a periodic flash write.
+              gas_seen_positive_be->update();
+              global_preferences->sync();
+            }
+            return x;
       disabled_by_default: true
     water_device_type:
       id: dsmr_water_device_type

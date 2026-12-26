@@ -8,6 +8,21 @@ This changelog starts on 2026-05-13. Earlier firmware versions existed before th
 
 - Add customer-facing changes here before the next release is published.
 
+## [P1MeterKit V1 1.10] - 2026-12-26
+
+- Prevent a temporary zero gas reading from causing a false spike in Home Assistant. After a positive reading, the kit ignores zeros on that counter, including after a restart. Dutch and Belgian gas readings are tracked separately.
+- A new counter can still start at zero. After a meter replacement, the first positive reading is accepted even if it is lower. This update does not correct existing consumption history.
+
+## [P1MeterKit V2 2.13] - 2026-12-26
+
+- Prevent a temporary zero gas reading from causing a false spike in Home Assistant. After a positive reading, the kit ignores zeros on that counter, including after a restart. Dutch and Belgian gas readings are tracked separately.
+- A new counter can still start at zero. After a meter replacement, the first positive reading is accepted even if it is lower. This update does not correct existing consumption history.
+
+## [P1MeterKit V3 3.13] - 2026-12-26
+
+- Prevent a temporary zero gas reading from causing a false spike in Home Assistant. After a positive reading, the kit ignores zeros on that counter, including after a restart. Dutch and Belgian gas readings are tracked separately.
+- A new counter can still start at zero. After a meter replacement, the first positive reading is accepted even if it is lower. This update does not correct existing consumption history.
+
 ## [P1MeterKit V2 2.12] - 2026-11-02
 
 
