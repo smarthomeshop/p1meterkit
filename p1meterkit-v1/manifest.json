@@ -2,7 +2,7 @@
   "chipFamily": "ESP8266",
   "ota": {
     "path": "p1meterkit-esp8266.ota.bin",
-    "md5": "82d3345b5c0673ec8db2e281e05d80ee"
+    "md5": "dc8e7b3bbfe68e41b349f73019a43336"
   },
   "parts": [
     {

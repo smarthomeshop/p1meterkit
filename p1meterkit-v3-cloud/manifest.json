@@ -2,7 +2,7 @@
   "chipFamily": "ESP32-C6",
   "ota": {
     "path": "p1meterkit-esp32c6.ota.bin",
-    "md5": "73575cc15b602b5576f1f5d021f590a9"
+    "md5": "801524bc768431bdcc7eecba08080e00"
   },
   "parts": [
     {

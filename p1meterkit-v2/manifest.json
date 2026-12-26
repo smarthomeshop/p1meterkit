@@ -2,7 +2,7 @@
   "chipFamily": "ESP32-C3",
   "ota": {
     "path": "p1meterkit-esp32c3.ota.bin",
-    "md5": "e6edbf02ed7074cadc32423db76dcc1e"
+    "md5": "e338ae2f43533ac27af2786cd6f24651"
   },
   "parts": [
     {
