@@ -8,6 +8,12 @@ This changelog starts on 2026-05-13. Earlier firmware versions existed before th
 
 - Add customer-facing changes here before the next release is published.
 
+## [P1MeterKit V2 2.14] - 2026-12-29
+
+- Set up a new or factory-reset device over Bluetooth, USB or the temporary open Wi-Fi network. The setup network closes after five minutes or when Wi-Fi connects. Use it only in a trusted location. A Wi-Fi outage no longer opens a hotspot on a configured device.
+- The firmware selector starts on the installed variant, so a saved selection cannot redirect updates after a restart.
+- Add stable configuration IDs for the P1 reader, I²C bus, hardware version and factory reset button.
+
 ## [P1MeterKit V1 1.10] - 2026-12-26
 
 - Prevent a temporary zero gas reading from causing a false spike in Home Assistant. After a positive reading, the kit ignores zeros on that counter, including after a restart. Dutch and Belgian gas readings are tracked separately.

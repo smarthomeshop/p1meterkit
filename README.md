@@ -16,7 +16,7 @@ P1MeterKit connects directly to the P1 port of a DSMR smart meter with an RJ12 c
 - Gas monitoring through the meter's M-Bus data
 - Voltage and current monitoring per phase
 - Temperature and humidity sensing with HDC1080
-- WiFi onboarding with captive portal fallback
+- WiFi onboarding with a setup portal
 - Fully local operation with Home Assistant and ESPHome
 - Optional SmartHomeShop cloud sync firmware for each hardware revision
 
@@ -46,7 +46,7 @@ We publish local WiFi and optional SmartHomeShop cloud firmware variants per har
 
 1. Connect the kit to the smart meter with the included RJ12 cable.
 2. Flash the firmware with the web flasher or ESPHome CLI.
-3. If WiFi is not configured yet, connect to the fallback hotspot.
+3. Follow the [WiFi setup instructions](#wifi-setup) for your version.
 4. On V2 and V3 hardware, you can also use Improv BLE or Improv Serial for provisioning.
 5. Add the discovered ESPHome device to Home Assistant.
 
@@ -56,6 +56,18 @@ the network's Active Dataset TLVs. See the [Thread documentation](https://docs.s
 
 Web flasher: https://smarthomeshop.io/en/firmware
 Quick start guide: https://smarthomeshop.io/quick-start-p1meterkit
+
+## WiFi Setup
+
+On P1MeterKit V2 from 2.14, the WiFi firmware offers a
+five-minute setup window when the device has no saved WiFi network. This includes first use and a factory reset.
+Use Improv over Bluetooth or USB. You can also use the temporary open `p1meterkit` setup network
+in a trusted location. Stay close to your device and complete setup immediately.
+The setup network closes when WiFi connects or the five minutes expire. If setup timed out before you saved a network,
+power-cycle the device to try again. A router outage will not reopen the setup network after WiFi is configured.
+To change a saved network without a factory reset, use Improv Serial over USB.
+
+The firmware selector now starts on the installed variant. Select another variant explicitly to switch.
 
 ## Version History
 
