@@ -1,4 +1,6 @@
 """One console reader for customer diagnostics and optional Improv Serial."""
+import logging
+
 import esphome.codegen as cg
 import esphome.config_validation as cv
 import esphome.final_validate as fv
@@ -6,6 +8,10 @@ from esphome import automation
 from esphome.components import logger, uart
 from esphome.const import CONF_ID
 from esphome.core import CORE
+
+from .logging_policy import logging_policy
+
+_LOGGER = logging.getLogger(__name__)
 
 DEPENDENCIES = ["logger"]
 AUTO_LOAD = ["uart"]
@@ -20,13 +26,6 @@ CONFIG_SCHEMA = cv.Schema({
 
 def validate(config):
     full = fv.full_config.get()
-    log = full["logger"]
-    if log["baud_rate"] != 115200 or log["hardware_uart"] not in (
-        "UART0", "USB_SERIAL_JTAG", "USB_CDC", "UART0_SWAP"
-    ):
-        raise cv.Invalid("Self-test requires a bidirectional 115200 baud USB console")
-    if log["level"] in ("NONE", "ERROR", "WARN"):
-        raise cv.Invalid("The user self-test requires INFO messages")
     if "shs_test_serial" in full:
         raise cv.Invalid("Only one console reader may be configured")
 
@@ -39,6 +38,19 @@ async def to_code(config):
     await cg.register_component(var, config)
     # Observe UART bytes only. No debug sequence, extra reader or raw logging.
     cg.add_define("USE_UART_DEBUGGER")
+    log = CORE.config["logger"]
+    defaults, available = logging_policy(log)
+    if defaults:
+        instance = await cg.get_variable(log[CONF_ID])
+        for tag, level in defaults.items():
+            cg.add(instance.set_log_level(tag, logger.LOG_LEVELS[level]))
+    if not available:
+        # Keep the component registered for the YAML's P1 helpers. Leave
+        # Improv on its own transport and do not install a second reader.
+        _LOGGER.warning("P1MeterKit USB self-test disabled by custom logger settings")
+        return
+
+    cg.add_define("USE_SHS_V3_USB_TEST")
     logger.request_console(384)
     if "improv_serial" in CORE.config:
         serial = CORE.config["improv_serial"]

@@ -8,6 +8,11 @@ This changelog starts on 2026-05-13. Earlier firmware versions existed before th
 
 - Add customer-facing changes here before the next release is published.
 
+## [P1MeterKit V3 3.15] - 2027-01-01
+
+- Restore HDC1080, I²C and UART warnings in both WiFi variants. General logs remain quiet to keep meter fields and Cloud data private. The V3 README explains how to enable targeted USB setup warnings.
+- Allow custom logger settings after taking control. If the console cannot carry the USB self-test, the test stays off and Improv keeps its configured transport. Rebuilding the WiFi packages requires ESPHome 2026.12.3 or later.
+
 ## [P1MeterKit V3 3.14] - 2027-01-01
 
 - Includes the USB self-test in both the web installer and OTA firmware. The SmartHomeShop installer requests one test after flashing. You can run it again over USB without reinstalling. Normal restarts and OTA updates do not start a test.

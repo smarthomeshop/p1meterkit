@@ -1,13 +1,15 @@
 # A USB request from the installer or the user is the only entry point.
 # The shared console forwards Improv frames and never reads the DSMR UART.
-# Keep customer and meter data out of the serial log. Only the test tag is
-# enabled at runtime. Binary Improv communication still uses the console.
+esphome:
+  min_version: "2026.12.3"
+
+# The component sets per-tag defaults after merging the owner's logger
+# settings. Global WARN would include DSMR parser errors with raw fields.
 logger:
   level: INFO
   initial_level: NONE
   boot_log_level: NONE
-  logs:
-    shs_test: INFO
+  runtime_tag_levels: true
 
 external_components:
   - source:

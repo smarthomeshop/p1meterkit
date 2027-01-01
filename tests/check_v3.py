@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -18,7 +19,29 @@ script = (v3/'selftest.yaml').read_text()
 cfg = yaml.safe_load(script)
 assert cfg['script'][0]['mode']=='single' and 'on_boot' not in script
 assert cfg['shs_selftest']['on_request']['then']==[{'script.execute':'shs_run_selftest'}]
-assert cfg['logger']['initial_level']=='NONE' and cfg['logger']['logs']=={'shs_test':'INFO'}
+assert cfg['esphome']['min_version']=='2026.12.3'
+assert cfg['logger']==dict(level='INFO',initial_level='NONE',boot_log_level='NONE',runtime_tag_levels=True)
+policy = runpy.run_path(str(v3/'components/shs_selftest/logging_policy.py'))['logging_policy']
+log = {'tx_buffer_size':512, **yaml.safe_load(source.replace('!lambda',''))['logger'], **cfg['logger']}
+safe = {'hdc1080':'WARN', 'i2c':'WARN', 'uart':'WARN'}
+assert policy(log)==({**safe,'shs_test':'INFO'},True)
+for custom in [
+    {'level':'WARN'}, {'level':'ERROR'}, {'level':'NONE'},
+    {'baud_rate':0}, {'baud_rate':9600}, {'hardware_uart':'USB_SERIAL_JTAG'},
+    {'tx_buffer_size':256}, {'logs':{'shs_test':'WARN'}},
+    {'logs':{'shs_test':'NONE'}}, {'runtime_tag_levels':False},
+]:
+    tags, enabled = policy({**log, **custom})
+    assert not enabled and set(tags)<=set(safe), custom
+assert policy({**log,'level':'NONE'})==({},False)
+assert policy({**log,'level':'WARN'})==(safe,False)
+assert policy({**log,'level':'DEBUG','logs':{'shs_test':'INFO','uart':'NONE'}})==({'hdc1080':'WARN','i2c':'WARN'},True)
+assert policy({**log,'runtime_tag_levels':False,'initial_level':'INFO'})==({},True)
+cloud = (v3/'cloud.yaml').read_text()
+assert 'root["token"]' in cloud and 'auth += id(cloud_device_token)' in cloud
+assert not re.search(r'ESP_LOG|logger\.log|printf\s*\(|Serial\.', cloud)
+assert not re.search(r'id\((?:dsmr_|cloud_).*?\.state',script)
+print('V3 log defaults, owner overrides and Cloud logging OK',flush=True)
 for suffix in ('','-cloud'):
     entry = 'p1meterkit'+suffix
     profile = 'p1meterkit-v3'+suffix

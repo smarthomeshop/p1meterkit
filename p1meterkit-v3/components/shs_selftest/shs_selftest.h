@@ -14,6 +14,7 @@ class SelfTestConsole : public Component, public uart::UARTComponent {
   void complete() { p1.finish(); busy_ = false; }
   Trigger<> *get_request_trigger() { return &request_; }
   void set_forward_improv(bool on) { forward_ = on; }
+#if defined(USE_SHS_V3_USB_TEST) && defined(USE_LOGGER_CONSOLE)
   void loop() override {
     uint8_t b;
     const auto now = millis();
@@ -30,6 +31,7 @@ class SelfTestConsole : public Component, public uart::UARTComponent {
       });
     }
   }
+#endif
   size_t available() override { return size_; }
   bool peek_byte(uint8_t *data) override {
     if (!size_) return false;
@@ -46,7 +48,12 @@ class SelfTestConsole : public Component, public uart::UARTComponent {
     return true;
   }
   void write_array(const uint8_t *data,size_t len) override {
+#if defined(USE_SHS_V3_USB_TEST) && defined(USE_LOGGER_CONSOLE)
     logger::global_logger->console_write(data,len);
+#else
+    (void) data;
+    (void) len;
+#endif
   }
   uart::UARTFlushResult flush() override {
     return uart::UARTFlushResult::UART_FLUSH_RESULT_ASSUMED_SUCCESS;
