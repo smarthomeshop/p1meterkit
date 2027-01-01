@@ -1,0 +1,94 @@
+# A USB request from the installer or the user is the only entry point.
+# The shared console forwards Improv frames and never reads the DSMR UART.
+# Keep customer and meter data out of the serial log. Only the test tag is
+# enabled at runtime. Binary Improv communication still uses the console.
+logger:
+  level: INFO
+  initial_level: NONE
+  boot_log_level: NONE
+  logs:
+    shs_test: INFO
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [shs_selftest]
+
+shs_selftest:
+  id: selftest_console
+  on_request:
+    then:
+      - script.execute: shs_run_selftest
+
+globals:
+  - id: shs_test_temperature_seen
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+  - id: shs_test_humidity_seen
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+
+script:
+  - id: shs_run_selftest
+    mode: single
+    then:
+      - lambda: |-
+          id(shs_test_temperature_seen) = false;
+          id(shs_test_humidity_seen) = false;
+          ESP_LOGI("shs_test", "SHS_TEST/1 {\"type\":\"begin\",\"profile\":\"${shs_test_profile}\",\"timeout\":15,\"tests\":[{\"id\":\"firmware\",\"label\":\"Firmware startup\"},{\"id\":\"temperature\",\"label\":\"HDC1080 temperature sensor\"},{\"id\":\"humidity\",\"label\":\"HDC1080 humidity sensor\"},{\"id\":\"p1_input\",\"label\":\"P1 meter input\"}]}");
+          ESP_LOGI("shs_test", "SHS_TEST/1 {\"type\":\"test\",\"id\":\"firmware\",\"status\":\"pass\",\"detail\":\"P1MeterKit firmware started\"}");
+
+          // Attach once. Count fresh publications even when the value is unchanged.
+          static bool listening = false;
+          if (!listening) {
+            id(sensor_temperature).add_on_state_callback([](float value) {
+              if (id(shs_run_selftest).is_running()) id(shs_test_temperature_seen) = std::isfinite(value);
+            });
+            id(sensor_humidity).add_on_state_callback([](float value) {
+              if (id(shs_run_selftest).is_running()) id(shs_test_humidity_seen) = std::isfinite(value);
+            });
+            id(uart_dsmr).add_debug_callback([](esphome::uart::UARTDirection direction, uint8_t byte) {
+              if (direction == esphome::uart::UART_DIRECTION_RX) id(selftest_console).p1.receive(byte, App.get_loop_component_start_time());
+            });
+            id(dsmr_electricity_currently_delivered).add_on_state_callback([](float value) {
+              id(selftest_console).p1.power(value, App.get_loop_component_start_time());
+            });
+            listening = true;
+          }
+      # Allow an already running pair of HDC conversions to finish first.
+      - delay: 100ms
+      - lambda: |-
+          id(shs_test_temperature_seen) = false;
+          id(shs_test_humidity_seen) = false;
+          id(selftest_console).p1.begin();
+      - component.update: hdc1080_sensor
+      - wait_until:
+          condition:
+            lambda: return id(shs_test_temperature_seen) && id(shs_test_humidity_seen) && id(selftest_console).p1.passed();
+          timeout: 11s
+      - lambda: |-
+          const bool temperature_ok = id(shs_test_temperature_seen) && std::isfinite(id(sensor_temperature).state);
+          const bool humidity_ok = id(shs_test_humidity_seen) && std::isfinite(id(sensor_humidity).state);
+          if (temperature_ok) {
+            ESP_LOGI("shs_test", "SHS_TEST/1 {\"type\":\"test\",\"id\":\"temperature\",\"status\":\"pass\",\"value\":%.1f,\"unit\":\"C\"}", id(sensor_temperature).state);
+          } else {
+            ESP_LOGI("shs_test", "SHS_TEST/1 {\"type\":\"test\",\"id\":\"temperature\",\"status\":\"fail\",\"detail\":\"No fresh temperature measurement\"}");
+          }
+          if (humidity_ok) {
+            ESP_LOGI("shs_test", "SHS_TEST/1 {\"type\":\"test\",\"id\":\"humidity\",\"status\":\"pass\",\"value\":%.1f,\"unit\":\"%%\"}", id(sensor_humidity).state);
+          } else {
+            ESP_LOGI("shs_test", "SHS_TEST/1 {\"type\":\"test\",\"id\":\"humidity\",\"status\":\"fail\",\"detail\":\"No fresh humidity measurement\"}");
+          }
+          // Observe the existing parser only. Do not log readings or request extra telegrams.
+          if (id(selftest_console).p1.passed()) {
+            ESP_LOGI("shs_test", "SHS_TEST/1 {\"type\":\"test\",\"id\":\"p1_input\",\"status\":\"pass\",\"detail\":\"New DSMR power sample with valid CRC\"}");
+          } else if (id(selftest_console).p1.bad_crc()) {
+            ESP_LOGI("shs_test", "SHS_TEST/1 {\"type\":\"test\",\"id\":\"p1_input\",\"status\":\"fail\",\"detail\":\"Invalid DSMR checksum\"}");
+          } else {
+            ESP_LOGI("shs_test", "SHS_TEST/1 {\"type\":\"test\",\"id\":\"p1_input\",\"status\":\"skip\",\"detail\":\"No new CRC-verified DSMR power sample\"}");
+          }
+          ESP_LOGI("shs_test", "SHS_TEST/1 {\"type\":\"result\",\"status\":\"%s\"}", temperature_ok && humidity_ok && !id(selftest_console).p1.bad_crc() ? "pass" : "fail");
+          id(selftest_console).complete();

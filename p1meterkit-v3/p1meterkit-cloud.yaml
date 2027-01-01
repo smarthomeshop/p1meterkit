@@ -21,6 +21,10 @@ substitutions:
 
 packages:
   base: !include base.yaml
+  selftest: !include
+    file: selftest.yaml
+    vars:
+      shs_test_profile: "p1meterkit-v3-cloud"
   net: !include wifi.yaml
   cloud: !include cloud.yaml
   setup_portal: github://smarthomeshop/setup-portal/packages/setup-portal.yaml@main
