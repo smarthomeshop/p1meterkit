@@ -1,5 +1,8 @@
 # P1MeterKit V2 - WiFi Network Configuration
 
+packages:
+  p1_rate: !include ../packages/p1-rate.yaml
+
 # Limit setup to five minutes on an unconfigured unit. A successful connection
 # shuts down the setup portal. USB provisioning remains available for recovery.
 provisioning:

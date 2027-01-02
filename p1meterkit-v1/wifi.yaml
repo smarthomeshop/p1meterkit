@@ -1,5 +1,8 @@
 # P1MeterKit V1 - WiFi Network Configuration
 
+packages:
+  p1_rate: !include ../packages/p1-rate.yaml
+
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password

@@ -55,7 +55,9 @@ script:
             id(uart_dsmr).add_debug_callback([](esphome::uart::UARTDirection direction, uint8_t byte) {
               if (direction == esphome::uart::UART_DIRECTION_RX) id(selftest_console).p1.receive(byte, App.get_loop_component_start_time());
             });
-            id(dsmr_electricity_currently_delivered).add_on_state_callback([](float value) {
+            // Fresh parsed power, even between frontend updates. P1Check
+          // still requires a matching CRC and a finite, non-negative value.
+          id(dsmr_electricity_currently_delivered).add_on_raw_state_callback([](float value) {
               id(selftest_console).p1.power(value, App.get_loop_component_start_time());
             });
             listening = true;

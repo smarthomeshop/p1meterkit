@@ -117,7 +117,28 @@ package rather than a shared pre-built binary.
 
 ## DSMR Notes
 
-P1MeterKit supports DSMR v4/v5 style P1 telegrams. The gas meter M-Bus channel can differ per installation; V3 defaults to M-Bus ID 2 to match the ESP32-C6 hardware test configuration.
+P1MeterKit supports DSMR v4/v5 telegrams. The gas M-Bus channel can differ
+by installation. The standard WiFi profiles use channel 1 for gas by default.
+
+### P1 Update Interval
+
+In Home Assistant, open the device settings and choose **P1 Update Interval**.
+All V1–V3 WiFi and WiFi + Cloud profiles remember the selection across
+restarts. The default **1 s** passes through every new valid numeric reading.
+The reader waits at least one second between requests. A meter that sends a
+telegram every ten seconds still determines how soon new data is available.
+
+Choose **2 s**, **5 s**, **10 s** or **30 s** to reduce updates. Each of the
+38 numeric P1 sensors sends its first available value immediately, including
+after an interval change. It then sends the first fresh value at or after
+the selected interval. No timer repeats an old reading. Short power peaks
+can be missed at longer intervals. The same limit applies to live web updates.
+
+Cloud sampling keeps the latest accepted values, including the separate
+Dutch and Belgian gas checks. The V3 USB test checks fresh power with a valid
+checksum independently. Text fields and optional DSMR Reader forwarding
+follow incoming telegrams. Thread retains its five-second request interval
+and has no selector.
 
 V1, V2 and V3 use a 4096-byte UART receive buffer and a matching DSMR telegram buffer to accommodate larger Belgian Fluvius telegrams. Increasing these RAM buffers does not add flash writes. Custom ESP8266 builds should account for the additional runtime heap required by the larger buffers.
 

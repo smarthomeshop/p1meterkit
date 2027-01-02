@@ -8,6 +8,25 @@ This changelog starts on 2026-05-13. Earlier firmware versions existed before th
 
 - Add customer-facing changes here before the next release is published.
 
+## [P1MeterKit V3 3.16] - 2027-01-02
+
+- Choose **P1 Update Interval** in Home Assistant under Configuration. The default is 1 second. Choose 2, 5, 10 or 30 seconds to reduce updates for individual numeric P1 sensors. The device saves your choice across restarts.
+- The reader waits at least one second between requests. Slower meters keep their own reporting pace. Longer intervals can hide brief power peaks.
+- Cloud reporting and the existing gas reading safeguards keep working independently of this setting. The USB self-test checks fresh power readings even with a long interval.
+- The separate Thread configuration keeps its five-second request interval.
+
+## [P1MeterKit V2 2.15] - 2027-01-02
+
+- Choose **P1 Update Interval** in Home Assistant under Configuration. The default is 1 second. Choose 2, 5, 10 or 30 seconds to reduce updates for individual numeric P1 sensors. The device saves your choice across restarts.
+- The reader waits at least one second between requests. Slower meters keep their own reporting pace. Longer intervals can hide brief power peaks.
+- Cloud reporting and the existing gas reading safeguards keep working independently of this setting.
+
+## [P1MeterKit V1 1.11] - 2027-01-02
+
+- Choose **P1 Update Interval** in Home Assistant under Configuration. The default is 1 second. Choose 2, 5, 10 or 30 seconds to reduce updates for individual numeric P1 sensors. The device saves your choice across restarts.
+- The reader waits at least one second between requests. Slower meters keep their own reporting pace. Longer intervals can hide brief power peaks.
+- Cloud reporting and the existing gas reading safeguards keep working independently of this setting.
+
 ## [P1MeterKit V3 3.15] - 2027-01-01
 
 - Restore HDC1080, I²C and UART warnings in both WiFi variants. General logs remain quiet to keep meter fields and Cloud data private. The V3 README explains how to enable targeted USB setup warnings.

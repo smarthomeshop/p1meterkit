@@ -1,6 +1,7 @@
 # P1MeterKit V3 WiFi network package.
-# Split out of base.yaml so Thread firmware can reuse the same base.
-# The merged result of base.yaml + wifi.yaml matches the previous base.yaml.
+
+packages:
+  p1_rate: !include ../packages/p1-rate.yaml
 
 wifi:
   # No WiFi credentials are embedded in the firmware.

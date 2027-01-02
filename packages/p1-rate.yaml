@@ -1,0 +1,108 @@
+# Shared by the six WiFi profiles. Thread keeps its own request cadence.
+dsmr:
+  request_interval: 1s
+
+select:
+  - platform: template
+    id: p1_update_interval
+    name: "P1 Update Interval"
+    entity_category: config
+    options: ["1 s", "2 s", "5 s", "10 s", "30 s"]
+    initial_option: "1 s"
+    optimistic: true
+    restore_value: true
+    # Allocate after existing preferences, especially on slot-based ESP8266.
+    setup_priority: -50
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            auto *choice = id(p1_update_interval);
+            static constexpr uint32_t periods[] = {1000, 2000, 5000, 10000, 30000};
+            static uint32_t period_ms = 1000;
+            #if defined(USE_ESP8266) && !defined(USE_ESP8266_PREFERENCES_FLASH)
+            // The native select uses RTC on V1. Append a dedicated flash
+            // preference for power loss without moving WiFi, API or gas slots.
+            static auto saved = choice->make_entity_preference<uint8_t>(1, true);
+            uint8_t restored = 0;
+            if (saved.load(&restored) && restored < 5 && choice->active_index().value_or(0) != restored)
+              choice->publish_state(static_cast<size_t>(restored));
+            #endif
+
+            // One final filter per field, appended *after* the gas guards.
+            // Keep the accepted local value fresh for Cloud and reconnects.
+            // Only frontend notifications wait. No timer replays old data.
+            struct Field final : public sensor::Filter {
+              sensor::Sensor *source;
+              uint32_t last_ms;
+              bool sent;
+              optional<float> new_value(float x) override {
+                if (!std::isfinite(x)) return {};
+                const uint32_t now = millis();
+                if (period_ms > 1000 && sent && uint32_t(now - last_ms) < period_ms) {
+                  source->state = x;
+                  return {};
+                }
+                sent = true;
+                last_ms = now;
+                return x;
+              }
+            };
+            sensor::Sensor *const sources[] = {
+              id(dsmr_electricity_delivered_1),
+              id(dsmr_electricity_returned_1),
+              id(dsmr_electricity_delivered_2),
+              id(dsmr_electricity_returned_2),
+              id(dsmr_electricity_currently_delivered),
+              id(dsmr_electricity_currently_returned),
+              id(dsmr_phase_voltage_l1),
+              id(dsmr_phase_voltage_l2),
+              id(dsmr_phase_voltage_l3),
+              id(dsmr_phase_power_current_l1),
+              id(dsmr_phase_power_current_l2),
+              id(dsmr_phase_power_current_l3),
+              id(dsmr_phase_currently_delivered_l1),
+              id(dsmr_phase_currently_delivered_l2),
+              id(dsmr_phase_currently_delivered_l3),
+              id(dsmr_phase_currently_returned_l1),
+              id(dsmr_phase_currently_returned_l2),
+              id(dsmr_phase_currently_returned_l3),
+              id(dsmr_extra_device_delivered),
+              id(dsmr_electricity_failures),
+              id(dsmr_electricity_long_failures),
+              id(dsmr_electricity_sags_l1),
+              id(dsmr_electricity_sags_l2),
+              id(dsmr_electricity_sags_l3),
+              id(dsmr_electricity_swells_l1),
+              id(dsmr_electricity_swells_l2),
+              id(dsmr_electricity_swells_l3),
+              id(dsmr_gas_device_type),
+              id(dsmr_gas_valve_position),
+              id(dsmr_gas_delivered_be),
+              id(dsmr_water_device_type),
+              id(dsmr_water_valve_position),
+              id(dsmr_water_delivered),
+              id(dsmr_active_energy_import_current_average_demand),
+              id(dsmr_active_energy_import_maximum_demand_running_month),
+              id(dsmr_active_energy_import_maximum_demand_last_13_months),
+              id(dsmr_energy_delivered_lux),
+              id(dsmr_energy_returned_lux),
+            };
+            static Field fields[sizeof(sources) / sizeof(sources[0])]{};
+            for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); ++i) {
+              fields[i].source = sources[i];
+              sources[i]->add_filter(&fields[i]);
+            }
+            const size_t initial = choice->active_index().value_or(0);
+            period_ms = initial < 5 ? periods[initial] : 1000;
+            choice->add_on_state_callback([](size_t index) {
+              if (index >= 5 || period_ms == periods[index]) return;
+              period_ms = periods[index];
+              for (auto &field : fields) field.sent = false;
+              #if defined(USE_ESP8266) && !defined(USE_ESP8266_PREFERENCES_FLASH)
+              const auto value = static_cast<uint8_t>(index);
+              if (saved.save(&value)) global_preferences->sync();
+              #endif
+            });
