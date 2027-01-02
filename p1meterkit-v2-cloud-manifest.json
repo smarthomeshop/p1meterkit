@@ -1,6 +1,6 @@
 {
   "name": "P1MeterKit V2 Cloud",
-  "version": "2.14",
+  "version": "2.15",
   "home_assistant_domain": "esphome",
   "new_install_skip_erase": false,
   "builds": [
@@ -8,7 +8,7 @@
       "chipFamily": "ESP32-C3",
       "ota": {
         "path": "p1meterkit-v2-cloud/p1meterkit-esp32c3.ota.bin",
-        "md5": "5106d3f183ddec5250a709e5a378835c"
+        "md5": "064e2908737dd951fe0658e42c236e44"
       },
       "parts": [
         {

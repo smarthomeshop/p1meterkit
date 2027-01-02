@@ -1,6 +1,6 @@
 {
   "name": "P1MeterKit V1",
-  "version": "1.10",
+  "version": "1.11",
   "home_assistant_domain": "esphome",
   "new_install_skip_erase": false,
   "builds": [
@@ -8,7 +8,7 @@
       "chipFamily": "ESP8266",
       "ota": {
         "path": "p1meterkit-v1/p1meterkit-esp8266.ota.bin",
-        "md5": "dc8e7b3bbfe68e41b349f73019a43336"
+        "md5": "e6fa6a0a3118766b71c3ab0eb1efe06d"
       },
       "parts": [
         {
